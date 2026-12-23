@@ -1,92 +1,146 @@
-﻿# DueDate
+# DueDate
 
-Minimal React and Express setup for the DueDate bill and subscription reminder app.
+DueDate is a bill and subscription reminder app for people who miss bill due dates or lose track of recurring subscriptions. Keep due dates, payments, and upcoming expenses together in one place.
 
-## Requirements
+## Features
 
-- Node.js and npm
-- MongoDB running locally, or a MongoDB connection URI
+- Add, view, edit, and delete bills with a name, amount, category, due date, and frequency.
+- Mark bills as paid and keep payment history.
+- Automatically advance monthly and yearly due dates, including month-end and leap-year dates.
+- See bills due in the next seven days and bills that are overdue. A bill due today is upcoming.
+- See the total paid in the current month.
+- Use IST calendar dates and rupee amounts throughout the app.
 
-## Configure MongoDB
+## Technologies
 
-The server reads `MONGODB_URI` and `PORT` from `server/.env`. A local default is already provided; update the URI if using a different MongoDB instance. `server/.env.example` documents the variables.
+- **Frontend:** React, Vite
+- **Backend:** Node.js, Express
+- **Database:** MongoDB with Mongoose
+- **Configuration:** dotenv
+- **Date tests:** Node.js built-in test runner
 
-## Install and run
+## Architecture
 
-Install dependencies once:
+The React client communicates with the Express JSON API. Express routes call controllers, which validate and read or update MongoDB documents through the Mongoose Bill model. Date utilities handle IST calendar dates and recurring due dates.
 
-```sh
+```text
+duedate/
+├── client/
+│   ├── index.html
+│   ├── vite.config.js
+│   └── src/
+│       ├── api/
+│       │   └── bills.js
+│       ├── components/
+│       │   ├── BillForm.jsx
+│       │   ├── BillList.jsx
+│       │   └── Dashboard.jsx
+│       ├── App.jsx
+│       ├── main.jsx
+│       └── styles.css
+├── server/
+│   ├── src/
+│   │   ├── config/db.js
+│   │   ├── controllers/
+│   │   │   ├── billController.js
+│   │   │   └── dashboardController.js
+│   │   ├── middleware/errorHandler.js
+│   │   ├── models/Bill.js
+│   │   ├── routes/
+│   │   │   ├── billRoutes.js
+│   │   │   └── dashboardRoutes.js
+│   │   ├── utils/
+│   │   │   ├── date.js
+│   │   │   └── nextDueDate.js
+│   │   ├── app.js
+│   │   └── server.js
+│   ├── test/date.test.js
+│   ├── .env.example
+│   └── package.json
+└── README.md
+```
+
+## MongoDB and environment setup
+
+Install and run MongoDB locally, or use a MongoDB URI you can access. The server reads its configuration from `server/.env`:
+
+```dotenv
+PORT=5000
+MONGODB_URI=mongodb://127.0.0.1:27017/duedate
+```
+
+`server/.env.example` contains the same variable names as a template. If needed, copy it to `server/.env` and set `MONGODB_URI` to your database connection string. Do not commit credentials; `.env` is ignored by Git.
+
+## Installation and run
+
+Install dependencies from the repository root:
+
+```powershell
 npm install --prefix client
 npm install --prefix server
 ```
 
-Run these in separate terminals from the repository root:
+Start the backend and frontend in separate PowerShell terminals from the repository root:
 
-```sh
-npm run dev --prefix client
-```
-
-```sh
+```powershell
 npm start --prefix server
 ```
 
-## Project files
+```powershell
+npm run dev --prefix client
+```
 
-- `client/index.html`, `client/vite.config.js`: Vite page entry and React plugin configuration.
-- `client/src/main.jsx`: mounts the React app.
-- `client/src/App.jsx`: minimal setup screen; app features are not implemented yet.
-- `client/src/api/`, `client/src/components/`: placeholders for future client modules.
-- `server/src/server.js`: loads environment settings, connects to MongoDB, and starts Express.
-- `server/src/app.js`: creates the Express application and enables JSON request parsing.
-- `server/src/config/db.js`: opens the Mongoose connection.
-- `server/src/models/Bill.js`: validated bill and embedded payment-history schema.
-- `server/src/controllers/`: bill CRUD/payment actions and dashboard calculations.
-- `server/src/routes/`: mounts the bills and dashboard endpoints.
-- `server/src/utils/date.js`: date-only parsing and IST calendar boundaries.
-- `server/src/utils/nextDueDate.js`: recurring schedule anchors and month-end-safe next dates.
-- `server/src/middleware/errorHandler.js`: not-found and API error responses.
-- `server/test/date.test.js`: date and recurrence unit tests.
-- `server/.env.example`: documents local server configuration; `.env` is ignored by Git.
+Open the local address printed by Vite in your browser. The Vite development server proxies `/api` requests to the Express server on port 5000.
 
-## Backend API
+## API endpoints
 
-Dates in request bodies use `YYYY-MM-DD` and are interpreted as IST calendar dates. Validation errors return HTTP 400, missing records return 404, and a second payment for a paid one-time bill returns 409. The dashboard considers today through six days later upcoming, and overdue means earlier than today. Monthly paid totals use the IST calendar month of the payment timestamp.
+All endpoints are under `/api`. Request due dates use `YYYY-MM-DD` and represent IST calendar dates.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/bills` | List; supports `?status=active` and `?category=Utilities` |
-| POST | `/api/bills` | Create |
-| GET | `/api/bills/:id` | Read one |
-| PUT | `/api/bills/:id` | Update; changing due date or frequency resets recurrence anchor |
-| DELETE | `/api/bills/:id` | Delete |
-| POST | `/api/bills/:id/pay` | Record payment; advances monthly/yearly due dates |
-| GET | `/api/dashboard` | Upcoming, overdue, and total paid this IST month |
+| `GET` | `/api/bills` | List bills; optionally filter with `?status=active` or `?category=Utilities` |
+| `POST` | `/api/bills` | Create a bill |
+| `GET` | `/api/bills/:id` | Get a bill |
+| `PUT` | `/api/bills/:id` | Update a bill; changing due date or frequency resets its recurrence anchor |
+| `DELETE` | `/api/bills/:id` | Delete a bill and its payment history |
+| `POST` | `/api/bills/:id/pay` | Record a payment and advance a recurring due date |
+| `GET` | `/api/dashboard` | Get upcoming and overdue bills, plus the total paid this month |
 
-### Test with PowerShell
+Today counts as upcoming, not overdue. The dashboard's monthly total uses the IST calendar month of each payment.
 
-Start the API with `npm start --prefix server` and ensure MongoDB is available. In a separate PowerShell terminal:
+## Screenshots
+
+### Dashboard
+![DueDate dashboard](screenshots/dashboard.png)
+
+### Bill form
+![Add and edit bill form](screenshots/form.png)
+
+### Form validation
+![Bill form validation](screenshots/validation.png)
+
+### Mobile layout
+![DueDate mobile layout](screenshots/mobile.png)
+
+## Testing
+
+Run the backend syntax checks and date tests from the repository root:
 
 ```powershell
-$base = 'http://localhost:5000/api'
-$bill = Invoke-RestMethod -Method Post -Uri "$base/bills" -ContentType 'application/json' -Body (@{
-  name = 'Internet'; amount = 59.99; category = 'Utilities'; dueDate = '2026-12-31'; frequency = 'monthly'
-} | ConvertTo-Json)
-$id = $bill._id
-
-# List and filter
-Invoke-RestMethod -Method Get -Uri "$base/bills"
-Invoke-RestMethod -Method Get -Uri "$base/bills?status=active&category=Utilities"
-
-# Read, update (also resets the recurrence anchor), and record payment
-Invoke-RestMethod -Method Get -Uri "$base/bills/$id"
-Invoke-RestMethod -Method Put -Uri "$base/bills/$id" -ContentType 'application/json' -Body (@{
-  dueDate = '2027-01-31'; frequency = 'yearly'
-} | ConvertTo-Json)
-Invoke-RestMethod -Method Post -Uri "$base/bills/$id/pay"
-
-# Dashboard and delete
-Invoke-RestMethod -Method Get -Uri "$base/dashboard"
-Invoke-RestMethod -Method Delete -Uri "$base/bills/$id"
+npm run check --prefix server
 ```
 
-To verify that a one-time bill cannot be paid twice, create another bill with `frequency = 'one-time'`, POST to its `/pay` endpoint once, then repeat the same request and expect HTTP 409.
+The date tests cover IST calendar boundaries, invalid dates, monthly recurrence from January 31, and yearly leap-day behavior.
+
+## Known limitations
+
+- There is no login or user separation.
+- Deleting a bill also removes its payment history.
+- The app runs locally only; production deployment is not configured.
+
+## Code0 AI development experience
+
+1. **Planning:** Code0 proposed the structure, schema and APIs. I added rules for due-today bills, repeat payments and due date edits.
+2. **Setup:** Code0 created the scaffold. A root-level npm install failed, so I installed inside client and server and ran both apps.
+3. **Backend:** Code0 built the APIs and date tests. I tested the endpoints and error cases in PowerShell.
+4. **Frontend:** Code0 built the React screens. I tested them in the browser, including validation, payments, delete confirmation and mobile layout, and all passed.
