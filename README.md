@@ -111,16 +111,16 @@ Today counts as upcoming, not overdue. The dashboard's monthly total uses the IS
 ## Screenshots
 
 ### Dashboard
-![DueDate dashboard](screenshots/dashboard.png)
+![DueDate dashboard](screenshots/Screenshot%202026-12-23%20122145.png)
 
 ### Bill form
-![Add and edit bill form](screenshots/form.png)
+![Add and edit bill form](screenshots/Screenshot%20(121).png)
 
 ### Form validation
-![Bill form validation](screenshots/validation.png)
+![Bill form validation](screenshots/Screenshot%20(122).png)
 
 ### Mobile layout
-![DueDate mobile layout](screenshots/mobile.png)
+![DueDate mobile layout](screenshots/Screenshot%202026-12-23%20122705.png)
 
 ## Testing
 
